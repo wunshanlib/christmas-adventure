@@ -30,7 +30,13 @@
         .quiz-btn:hover { background: #f39c12; color: #fff; }
         
         #main-task-form { display: none; animation: popIn 0.5s ease-out; }
-        .intro-box { background: #e8f4f8; border-left: 5px solid #3498db; padding: 15px; margin-bottom: 25px; border-radius: 0 10px 10px 0; display: flex; gap: 15px; align-items: center; }
+        .intro-box { background: #e8f4f8; border-left: 5px solid #3498db; padding: 15px; margin-bottom: 20px; border-radius: 0 10px 10px 0; display: flex; gap: 15px; align-items: center; }
+        
+        .draft-bar { display: flex; justify-content: space-between; align-items: center; background: #eafaf1; border: 1px solid #a9dfbf; padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; color: #1e8449; flex-wrap: wrap; gap: 10px; }
+        .draft-save-btn { background: #2980b9; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        .draft-save-btn:hover { background: #1f618d; }
+        .old-photo-box { background: #e8f8f5; border: 1px solid #1abc9c; color: #117864; padding: 10px 12px; border-radius: 8px; margin-top: 8px; font-size: 14px; line-height: 1.5; }
+        .old-photo-box a { color: #1f618d; font-weight: bold; }
         
         .form-group { margin-bottom: 25px; text-align: left; }
         label { font-weight: bold; display: block; margin-bottom: 8px; font-size: 16px; color: #2c3e50; }
@@ -83,12 +89,32 @@
                 <button class="audio-btn" onclick="playAudio('intro')" style="width:45px; height:45px; font-size: 20px;">🔊</button>
                 <div><strong>任務已解鎖！</strong><br>恭喜來到神祕的聖誕故事盒！聖誕故事裡，除了禮物和聖誕老人，還藏著友情、勇氣、感恩與希望。快打開一本聖誕主題書，找出故事真正想告訴我們的祕密！</div>
             </div>
+            <div class="draft-bar" id="draft-bar">
+                <span id="draft-status">💾 系統會在你打字時自動暫存草稿（同台載具下次可接著寫）</span>
+                <button type="button" class="draft-save-btn" onclick="saveDraft(true)">💾 暫存草稿</button>
+            </div>
             <form onsubmit="submitForm(event)"><div class="form-group"><label>📖 書名 (須為聖誕主題書)</label><input type="text" id="b-name" placeholder="請輸入聖誕主題的書名..." required></div><div class="form-group"><label>📸 上傳書本封面照 (必填)</label><input type="file" id="file-upload" accept="image/*" required></div><div class="section-title">任務 A：尋找故事的主題</div><div class="form-group"><label>這本聖誕故事想告訴我們什麼？</label><div class="radio-group"><label><input type="radio" name="t" value="愛與分享" required> 愛與分享</label><label><input type="radio" name="t" value="感恩與祝福"> 感恩與祝福</label><label><input type="radio" name="t" value="勇氣與冒險"> 勇氣與冒險</label><label><input type="radio" name="t" value="友情與合作"> 友情與合作</label><label><input type="radio" name="t" value="希望與奇蹟"> 希望與奇蹟</label></div></div><div class="form-group"><label>選擇理由</label><textarea id="theme-reason" style="height:60px" placeholder="請說明為什麼你選擇這個主題..." oninput="checkFixedWords('theme-reason', 15)" required></textarea><div id="theme-reason-count" class="word-count">至少 15 字</div></div><div class="section-title">任務 B：故事六何解密 (5W1H)</div><div class="form-group"><label>何人 (Who)</label><input type="text" id="w-who" placeholder="故事裡有哪些角色？" oninput="checkFixedWords('w-who', 2)" required><div id="w-who-count" class="word-count">至少 2 字</div></div><div class="form-group"><label>何時 (When)</label><input type="text" id="w-when" placeholder="故事發生在什麼時候？" oninput="checkFixedWords('w-when', 2)" required><div id="w-when-count" class="word-count">至少 2 字</div></div><div class="form-group"><label>何地 (Where)</label><input type="text" id="w-where" placeholder="故事發生在哪裡？" oninput="checkFixedWords('w-where', 2)" required><div id="w-where-count" class="word-count">至少 2 字</div></div><div class="form-group"><label>何事 (What)</label><textarea id="w-what" placeholder="發生了什麼重要的事？" oninput="triggerDynamicCheck()" required></textarea><div id="w-what-count" class="word-count dynamic-limit"></div></div><div class="form-group"><label>為何 (Why)</label><textarea id="w-why" placeholder="為什麼會發生這件事？" oninput="triggerDynamicCheck()" required></textarea><div id="w-why-count" class="word-count dynamic-limit"></div></div><div class="form-group"><label>如何 (How)</label><textarea id="w-how" placeholder="最後是怎麼解決或結束的？" oninput="triggerDynamicCheck()" required></textarea><div id="w-how-count" class="word-count dynamic-limit"></div></div><button type="submit" class="submit-btn">解密完成！送出等待審核</button></form>
         </div>
     </div>
     <script>
         const GAS_URL = "https://script.google.com/macros/s/AKfycbwJnA7jL4K0uDqoQ7g5-TuqjaVNvQvfwicwqdWPzXXqpyeVkZ4qDZvCDa-sjyz-PmvldQ/exec";
+        const LEVEL_ID = 5;
         window.isHighReq = false;
+        window.existingFileUrl = "";
+
+        function getUserDraftKey() {
+            let cls = localStorage.getItem('user_class') || "";
+            let num = localStorage.getItem('user_num') || "";
+            let name = localStorage.getItem('user_name') || "";
+            return `draft_${cls}_${num}_${name}_lv${LEVEL_ID}`;
+        }
+
+        function getUnlockKey() {
+            let cls = localStorage.getItem('user_class') || "";
+            let num = localStorage.getItem('user_num') || "";
+            let name = localStorage.getItem('user_name') || "";
+            return `unlock_${cls}_${num}_${name}_lv${LEVEL_ID}`;
+        }
 
         function loadUserData() {
             let name = localStorage.getItem('user_name');
@@ -106,50 +132,238 @@
             window.isHighReq = (grade >= 3);
             if(typeof updateReq === 'function') updateReq();
         }
+
         function checkQuiz(isCorrect) {
-            if(isCorrect) { alert("🎉 答對了！順利解鎖閱讀任務！"); localStorage.setItem('lv5_unlocked', 'true'); showMainForm(); }
+            if(isCorrect) {
+                alert("🎉 答對了！順利解鎖閱讀任務！");
+                localStorage.setItem(getUnlockKey(), 'true');
+                localStorage.setItem('lv' + LEVEL_ID + '_unlocked', 'true');
+                showMainForm();
+            }
             else { alert("❌ 差一點點！回到文章找找線索，再試一次！"); }
         }
+
+        // 儲存表單草稿到瀏覽器
+        function saveDraft(showAlert = false) {
+            let form = document.querySelector('form');
+            if (!form) return;
+            let data = {};
+            form.querySelectorAll('input[type="text"], input[type="date"], input[type="number"], select, textarea').forEach(el => {
+                if (el.id) data[el.id] = el.value;
+            });
+            // 處理 checkbox
+            let checks = [];
+            form.querySelectorAll('input[type="checkbox"]:checked').forEach(el => checks.push(el.value));
+            data._checkboxes = checks;
+            // 處理 radio
+            let radio = form.querySelector('input[type="radio"]:checked');
+            data._radio = radio ? radio.value : "";
+
+            localStorage.setItem(getUserDraftKey(), JSON.stringify(data));
+            let now = new Date();
+            let timeStr = now.toTimeString().slice(0, 8);
+            let statusEl = document.getElementById('draft-status');
+            if (statusEl) statusEl.innerText = `✅ 已自動暫存草稿 (${timeStr})`;
+            if (showAlert) alert("💾 草稿已成功存檔！
+下次用同一台裝置登入就能從這裡接著寫喔！（提醒：照片需在正式送出時選擇）");
+        }
+
+        // 從瀏覽器載入草稿
+        function loadDraft() {
+            let raw = localStorage.getItem(getUserDraftKey());
+            if (!raw) return false;
+            try {
+                let data = JSON.parse(raw);
+                let form = document.querySelector('form');
+                if (!form) return false;
+                for (let key in data) {
+                    if (key === '_checkboxes') {
+                        form.querySelectorAll('input[type="checkbox"]').forEach(el => {
+                            el.checked = data._checkboxes.includes(el.value);
+                        });
+                    } else if (key === '_radio' && data._radio) {
+                        let r = form.querySelector(`input[type="radio"][value="${data._radio}"]`);
+                        if (r) r.checked = true;
+                    } else {
+                        let el = document.getElementById(key);
+                        if (el) el.value = data[key];
+                    }
+                }
+                let statusEl = document.getElementById('draft-status');
+                if (statusEl) statusEl.innerText = "📂 已自動恢復你上次寫到一半的草稿！";
+                return true;
+            } catch(e) { return false; }
+        }
+
+        // 輔助：去除前綴標題
+        function stripPrefix(str, prefix) {
+            if (!str) return "";
+            let s = str.toString();
+            if (s.startsWith(prefix + "\n")) return s.slice(prefix.length + 1);
+            if (s.startsWith(prefix)) return s.slice(prefix.length).trim();
+            return s;
+        }
+
+        // 從雲端帶入上次送出的內容（老師退件需修正時使用）
+        function loadCloudSubmission() {
+            let allDetailsRaw = localStorage.getItem('level_details');
+            if (!allDetailsRaw) return false;
+            try {
+                let allDetails = JSON.parse(allDetailsRaw);
+                let d = allDetails['lv' + LEVEL_ID];
+                if (!d || !d.bookName) return false;
+
+                let bEl = document.getElementById('b-name');
+                if (bEl) bEl.value = d.bookName;
+
+                if (LEVEL_ID === 1) {
+                    if (document.getElementById('clues')) document.getElementById('clues').value = stripPrefix(d.task1, "封面線索：");
+                    if (document.getElementById('guess')) document.getElementById('guess').value = stripPrefix(d.task2, "故事猜測：");
+                } else if (LEVEL_ID === 2) {
+                    if (document.getElementById('impress')) document.getElementById('impress').value = stripPrefix(d.task1, "深刻內容：");
+                    if (document.getElementById('thoughts')) document.getElementById('thoughts').value = stripPrefix(d.task2, "閱讀感想：");
+                } else if (LEVEL_ID === 3) {
+                    let t1 = d.task1 || "";
+                    let mDate = t1.match(/過關日期：([^\n]+)/);
+                    let mPts = t1.match(/獲得點數：([^\n]+)/);
+                    let mCol = t1.match(/色標：([^\n]+)/);
+                    if (mDate && document.getElementById('date')) document.getElementById('date').value = mDate[1].trim();
+                    if (mPts && document.getElementById('points')) document.getElementById('points').value = mPts[1].trim();
+                    if (mCol && document.getElementById('color')) document.getElementById('color').value = mCol[1].trim();
+                } else if (LEVEL_ID === 4) {
+                    let featsStr = stripPrefix(d.task1, "推薦特色：");
+                    let feats = featsStr.split("、").map(s => s.trim());
+                    document.querySelectorAll('.fc').forEach(cb => { cb.checked = feats.includes(cb.value); });
+                    if (document.getElementById('suit')) document.getElementById('suit').value = stripPrefix(d.task2, "適合年級：").trim();
+                    if (document.getElementById('reason')) document.getElementById('reason').value = stripPrefix(d.task3, "推薦理由：");
+                } else if (LEVEL_ID === 5) {
+                    let t1 = d.task1 || "";
+                    let mTheme = t1.match(/主題：([^\n]+)/);
+                    let mReason = t1.match(/理由：([\s\S]*)/);
+                    if (mTheme) {
+                        let r = document.querySelector(`input[name="t"][value="${mTheme[1].trim()}"]`);
+                        if (r) r.checked = true;
+                    }
+                    if (mReason && document.getElementById('theme-reason')) document.getElementById('theme-reason').value = mReason[1].trim();
+
+                    let t2 = d.task2 || "";
+                    let mWho = t2.match(/Who：([^\n]*)/);
+                    let mWhen = t2.match(/When：([^\n]*)/);
+                    let mWhere = t2.match(/Where：([\s\S]*)/);
+                    if (mWho && document.getElementById('w-who')) document.getElementById('w-who').value = mWho[1].trim();
+                    if (mWhen && document.getElementById('w-when')) document.getElementById('w-when').value = mWhen[1].trim();
+                    if (mWhere && document.getElementById('w-where')) document.getElementById('w-where').value = mWhere[1].trim();
+
+                    let t3 = d.task3 || "";
+                    let mWhat = t3.match(/What：([\s\S]*?)(?=\nWhy：|$)/);
+                    let mWhy = t3.match(/Why：([\s\S]*?)(?=\nHow：|$)/);
+                    let mHow = t3.match(/How：([\s\S]*)/);
+                    if (mWhat && document.getElementById('w-what')) document.getElementById('w-what').value = mWhat[1].trim();
+                    if (mWhy && document.getElementById('w-why')) document.getElementById('w-why').value = mWhy[1].trim();
+                    if (mHow && document.getElementById('w-how')) document.getElementById('w-how').value = mHow[1].trim();
+                }
+
+                // 處理原有照片：若有舊照片連結，就不強制要求重新上傳
+                if (d.fileUrl && d.fileUrl.startsWith('http')) {
+                    window.existingFileUrl = d.fileUrl;
+                    let fileInput = document.getElementById('file-upload');
+                    if (fileInput) {
+                        fileInput.removeAttribute('required');
+                        let oldNote = document.getElementById('old-photo-note');
+                        if (oldNote) oldNote.remove();
+                        let note = document.createElement('div');
+                        note.id = 'old-photo-note';
+                        note.className = 'old-photo-box';
+                        note.innerHTML = `📎 <strong>已保留你上次上傳的照片</strong>（<a href="${d.fileUrl}" target="_blank">點我查看原圖</a>）。<br>若退件原因<strong>不是</strong>照片或截圖問題，可免重新上傳；若需要更換，直接選擇新檔案即可覆蓋！`;
+                        fileInput.parentNode.appendChild(note);
+                    }
+                }
+                return true;
+            } catch(e) {
+                console.log("Cloud prefill error:", e);
+                return false;
+            }
+        }
+
+        function bindAutoSave() {
+            let form = document.querySelector('form');
+            if (!form || form.dataset.autosaveBound) return;
+            form.dataset.autosaveBound = 'true';
+            form.addEventListener('input', () => saveDraft(false));
+            form.addEventListener('change', () => saveDraft(false));
+        }
+
         function showMainForm() {
             let cb = document.getElementById('culture-box'); let mf = document.getElementById('main-task-form');
             if(cb) cb.style.display = 'none'; if(mf) mf.style.display = 'block';
             
-            let status = localStorage.getItem('lv5_status') || "";
+            let status = localStorage.getItem('lv' + LEVEL_ID + '_status') || "";
             let btn = document.querySelector('.submit-btn');
+            let draftBar = document.getElementById('draft-bar');
             
-            // 防呆：移除舊的警告框避免重複出現
             let oldWarning = document.getElementById('reject-warning');
             if(oldWarning) oldWarning.remove();
             
+            // 先從雲端帶入舊資料（若有），再讓本地草稿覆蓋（若學生已修改到一半）
+            let loadedCloud = loadCloudSubmission();
+            let loadedDraft = loadDraft();
+            if (loadedCloud && !loadedDraft) {
+                let statusEl = document.getElementById('draft-status');
+                if (statusEl) statusEl.innerText = "📝 已自動帶入你上次送出的內容，可直接修改！";
+            }
+
+            // 觸發字數統計更新
+            if (typeof updateReq === 'function') updateReq();
+            if (typeof checkFixedWords === 'function') {
+                ['theme-reason','w-who','w-when','w-where'].forEach(id => {
+                    let lim = id === 'theme-reason' ? 15 : 2;
+                    checkFixedWords(id, lim);
+                });
+            }
+
             if(status.includes('已通過') || status.includes('✅') || status.includes('通過')) {
                 if(btn) {
                     btn.innerText = "本關卡已審核通過 ✅";
                     btn.disabled = true;
                     btn.style.background = "#27ae60";
                 }
+                if (draftBar) draftBar.style.display = 'none';
             } else if(status.includes('待審核') || status.includes('⏳') || status.includes('審核')) {
                 if(btn) {
                     btn.innerText = "任務正在審核中 ⏳";
                     btn.disabled = true;
                     btn.style.background = "#f39c12";
                 }
+                if (draftBar) draftBar.style.display = 'none';
             } else if(status.includes('需修正') || status.includes('❌') || status.includes('修正')) {
                 let reason = status.includes('-') ? status.split('-')[1] : "請重新確認填寫內容";
                 if(btn) {
-                    btn.innerText = "重新送出審核";
+                    btn.innerText = "修改完成，重新送出審核";
                     btn.style.background = "#e74c3c";
                 }
                 
-                // 動態插入紅色警告框
                 let form = document.querySelector('form');
                 let warning = document.createElement('div');
                 warning.id = 'reject-warning';
-                warning.style = "background: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 2px dashed #f5c6cb; font-weight: bold;";
-                warning.innerHTML = `⚠️ 志工退件提醒：<br>未通過原因為「<span style="color:red; font-size:18px;">${reason}</span>」<br>請修改下方內容後重新送出！`;
+                warning.style = "background: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 2px dashed #f5c6cb; font-weight: bold; line-height: 1.6;";
+                warning.innerHTML = `⚠️ 志工退件提醒：<br>未通過原因為「<span style="color:red; font-size:18px;">${reason}</span>」<br>系統已幫你帶入原本寫好的內容，請針對原因直接修改後重新送出！`;
                 form.insertBefore(warning, form.firstChild);
+                bindAutoSave();
+            } else {
+                bindAutoSave();
             }
         }
-        window.onload = function() { loadUserData(); if(localStorage.getItem('lv5_unlocked') === 'true') showMainForm(); };
+
+        window.onload = function() {
+            loadUserData();
+            let status = localStorage.getItem('lv' + LEVEL_ID + '_status') || "";
+            let hasDraft = localStorage.getItem(getUserDraftKey()) !== null;
+            let isUnlocked = localStorage.getItem(getUnlockKey()) === 'true' || localStorage.getItem('lv' + LEVEL_ID + '_unlocked') === 'true';
+            // 若已解鎖、或有草稿、或曾送出過（待審核/已通過/需修正），直接進入表單不用重做測驗
+            if (isUnlocked || hasDraft || status) {
+                showMainForm();
+            }
+        };
         
         function playAudio(type) {
             let text = type === '臺灣' ? "在臺灣，聖誕節雖然不是國定假日，但有些學校、公司和朋友會舉辦交換禮物活動。大家先準備一份包裝好的禮物，再透過抽籤或遊戲，交換彼此的驚喜。有時候，收到的禮物不是自己最想要的，卻可能發現意想不到的樂趣！交換禮物最重要的不是價錢，而是用心準備、尊重別人的心意，分享節日的快樂。" : "恭喜來到神祕的聖誕故事盒！聖誕故事裡，除了禮物和聖誕老人，還藏著友情、勇氣、感恩與希望。快打開一本聖誕主題書，找出故事真正想告訴我們的祕密！";
@@ -163,16 +377,13 @@
             let submittedBooks = JSON.parse(localStorage.getItem('submitted_all_books') || '[]');
             for(let i=0; i<submittedBooks.length; i++) {
                 if(submittedBooks[i].book === bookName) {
-                    if (submittedBooks[i].level == 5 && submittedBooks[i].status && submittedBooks[i].status.includes('修正')) {
+                    if (submittedBooks[i].level == LEVEL_ID && submittedBooks[i].status && submittedBooks[i].status.includes('修正')) {
                         return false; 
                     }
-                    
-                    // Allow level 1 and level 2 to share the same book
-                    if ((5 === 1 && submittedBooks[i].level === 2) || 
-                        (5 === 2 && submittedBooks[i].level === 1)) {
+                    if ((LEVEL_ID === 1 && submittedBooks[i].level === 2) || 
+                        (LEVEL_ID === 2 && submittedBooks[i].level === 1)) {
                         return false;
                     }
-                    
                     alert(`⚠️ 你已經用過「${bookName}」這本書挑戰過囉！每本書只能闖一關，請換一本新的書來挑戰。`);
                     return true; 
                 }
@@ -180,13 +391,24 @@
             return false; 
         }
 
-        function saveSubmission(bookName) {
+        function saveSubmission(bookName, task1, task2, task3, fileUrl) {
             let submittedBooks = JSON.parse(localStorage.getItem('submitted_all_books') || '[]');
-            submittedBooks = submittedBooks.filter(item => item.level != 5);
-            submittedBooks.push({book: bookName, level: 5, status: '⏳ 待審核'});
+            submittedBooks = submittedBooks.filter(item => item.level != LEVEL_ID);
+            submittedBooks.push({book: bookName, level: LEVEL_ID, status: '⏳ 待審核'});
             localStorage.setItem('submitted_all_books', JSON.stringify(submittedBooks));
             localStorage.setItem('last_submission_time', new Date().toISOString());
-            localStorage.setItem('lv5_status', '⏳ 待審核');
+            localStorage.setItem('lv' + LEVEL_ID + '_status', '⏳ 待審核');
+
+            // 同步更新本地 level_details
+            let allDetails = JSON.parse(localStorage.getItem('level_details') || '{}');
+            allDetails['lv' + LEVEL_ID] = {
+                bookName: bookName, task1: task1, task2: task2, task3: task3,
+                fileUrl: fileUrl || window.existingFileUrl || "", status: '⏳ 待審核'
+            };
+            localStorage.setItem('level_details', JSON.stringify(allDetails));
+
+            // 正式送出後清除草稿
+            localStorage.removeItem(getUserDraftKey());
         }
 
         async function sendData(e, levelId, bookName, task1, task2, task3, fileInputId) {
@@ -221,7 +443,8 @@
                 className: cls, seatNum: num, studentName: name,
                 level: "第" + levelId + "關", bookName: bookName,
                 task1: task1, task2: task2, task3: task3,
-                fileName: fileName, fileMimeType: fileMimeType, fileData: fileData
+                fileName: fileName, fileMimeType: fileMimeType, fileData: fileData,
+                keepExistingFile: (!fileData && window.existingFileUrl) ? true : false
             };
             
             try {
@@ -229,8 +452,10 @@
                     method: 'POST', 
                     body: JSON.stringify(payload)
                 });
+                let resData = {};
+                try { resData = await res.json(); } catch(err) {}
                 
-                saveSubmission(bookName);
+                saveSubmission(bookName, task1, task2, task3, resData.fileUrl || "");
                 alert("任務已成功送達圖書館！請等待志工審核。");
                 window.location.href = 'index.html';
                 
