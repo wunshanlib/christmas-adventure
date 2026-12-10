@@ -164,8 +164,7 @@
             let timeStr = now.toTimeString().slice(0, 8);
             let statusEl = document.getElementById('draft-status');
             if (statusEl) statusEl.innerText = `✅ 已自動暫存草稿 (${timeStr})`;
-            if (showAlert) alert("💾 草稿已成功存檔！
-下次用同一台裝置登入就能從這裡接著寫喔！（提醒：照片需在正式送出時選擇）");
+            if (showAlert) alert("💾 草稿已成功存檔！\n下次用同一台裝置登入就能從這裡接著寫喔！（提醒：照片需在正式送出時選擇）");
         }
 
         // 從瀏覽器載入草稿

@@ -580,10 +580,7 @@
                 pill.style.color = 'white';
                 pill.style.borderColor = '#e74c3c';
                 card.onclick = function(e){ 
-                    alert(`⚠️ 志工退件提醒：
-退件原因：【 ${reason} 】
-
-系統已幫你保留原本寫的內容，點擊確定後可直接修改並重新送出喔！`); 
+                    alert(`⚠️ 志工退件提醒：\n退件原因：【 ${reason} 】\n\n系統已幫你保留原本寫的內容，點擊確定後可直接修改並重新送出喔！`); 
                 };
             } else {
                 pill.innerText = '未完成';
@@ -619,8 +616,7 @@
                 card.classList.add('locked');
                 card.onclick = function(e){ 
                     e.preventDefault(); 
-                    alert(`⏳ 閱讀需要時間消化喔！
-你才剛完成其他任務，請再等 ${daysLeft} 天才能解鎖這一關。`);
+                    alert(`⏳ 閱讀需要時間消化喔！\n你才剛完成其他任務，請再等 ${daysLeft} 天才能解鎖這一關。`);
                 };
             }
             let pill = document.getElementById(pillId);
